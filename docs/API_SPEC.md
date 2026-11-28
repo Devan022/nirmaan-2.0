@@ -30,6 +30,8 @@ The active organization is selected from a path parameter or server-managed sess
 | notifications | `/notifications`, `/notification-preferences`  | current user's in-app records, mark read, channel preferences                                                       |
 | intelligence  | `/.../ai/conversations`, `/ai/runs`            | request read-only, cited assistance; inspect own/authorized runs                                                    |
 | reporting     | `/.../reports`                                 | scoped dashboards/exports with applied filter metadata                                                              |
+| billing       | `/organizations/{org_id}/billing`              | organization-admin plan, entitlement, checkout, invoice, payment, and cancellation views                            |
+| payment hooks | `/webhooks/razorpay`                           | raw-body signature-verified provider event ingestion; no browser session or tenant-selected scope                   |
 
 Route naming is illustrative; OpenAPI is the executable source once endpoints exist. Every write route has an explicit permission and resource predicate. Examples: `POST .../document-versions/{id}/submit` requires `document.version.submit`, membership in the project, a clean finalized file, and a non-self-review workflow; `POST .../workflow-steps/{id}/decisions` requires the caller be eligible for the locked current step.
 
@@ -50,6 +52,14 @@ POST /delay-events/{id}/assessments                      append evidence-linked 
 
 No `PATCH` can approve, reject, close, or otherwise bypass a lifecycle command. Corrections create a new decision, assessment, evidence item, or version with a `supersedes` reference. Destructive `DELETE` is restricted to never-submitted drafts where retention policy permits it; submitted/governance objects are withdrawn or archived.
 
+## Billing and public-site routes
+
+Billing routes require an active organization membership plus `billing.manage` for mutations or `billing.read` for history. Illustrative commands are `POST /organizations/{org_id}/billing/checkout-sessions`, `POST /organizations/{org_id}/billing/subscription/cancel`, `POST /organizations/{org_id}/billing/refunds`, and `GET /organizations/{org_id}/billing/{subscription|invoices|payments|entitlements|usage}`. The client supplies only a selected published price/cadence and an idempotency key; the service resolves organization, customer, amount, currency, tax, and permitted transitions server-side. A client redirect or claimed payment success is never proof of payment.
+
+`POST /api/v1/webhooks/razorpay` is a provider-only endpoint. It validates timestamp/signature over the exact raw body before JSON parsing, identifies the provider event, persists an idempotency receipt, and returns a retry-safe response. It derives organization scope from a locally created provider reference, not a request field. Provider callbacks cannot approve product workflows or mutate governance records. The normalized webhook contract is documented in `BILLING_SPEC.md`; no live provider endpoint is implemented.
+
+Public marketing routes remain in Next.js. If advertising is approved, only a server-side allowlist may obtain a reviewed placement for a public content page. There is no advertising API in the authenticated workspace, login, registration, contact capture, or billing flow.
+
 ## FastAPI implementation pattern
 
 Each router injects `RequestContext`, SQLAlchemy `AsyncSession`, and domain service through FastAPI dependencies. `get_request_context` validates authentication; `require_organization_access` and `require_project_permission(permission)` load current server-side scope; services call repositories and commit only at the command boundary. Exception handlers map domain errors (`not_found`, `forbidden`, `conflict`, `invalid_transition`, `idempotency_conflict`) to the shared error envelope.
@@ -62,4 +72,4 @@ Schemas are named `*Create`, `*UpdateDraft`, `*Command`, `*Response`, and `*List
 
 ## Explicit exclusions
 
-The API does not claim official government approval, calculate legal liability, expose raw object-storage keys, accept AI action commands, or offer bulk destructive governance operations. Government-system integration, export formats, webhook contracts, rate limits, and public API partner access are unresolved.
+The API does not claim official government approval, calculate legal liability, expose raw object-storage keys, accept AI action commands, or offer bulk destructive governance operations. Government-system integration, export formats, public API partner access, payment tax/invoice jurisdiction, and exact rate-limit tiers remain unresolved.

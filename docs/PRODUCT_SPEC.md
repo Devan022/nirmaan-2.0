@@ -28,3 +28,11 @@ Initial capabilities are:
 ## Delivery sequencing
 
 Implement identity/tenant boundaries and audit primitives before product workflows. Add documents and memberships before DCRs; add workflow templates before approval requests; add milestones/evidence before delay analysis. Detailed acceptance criteria and retention periods remain to be approved per domain.
+
+## Commercial SaaS boundary
+
+Subscriptions belong to an organization, never to an individual user or project. An organization administrator with the billing capability manages its plan, billing contacts, invoices, and payment method through a provider-independent billing module. The initial catalogue has Free, Professional, and Enterprise plan families with monthly and annual cadences; prices, taxes, contractual terms, and Enterprise entitlements are commercial configuration rather than product constants.
+
+Plan entitlements and metered limits are evaluated server-side before a governed feature is enabled or a limit-consuming command completes. A payment provider never receives project documents, approval decisions, or evidence. Payment status must not change governance history; it controls access to entitled features according to an explicit grace/suspension policy.
+
+NIRMAAN may use advertising only as an optional, non-essential public-site revenue stream. Advertisements are limited to designated unauthenticated informational pages. They are prohibited from authenticated organization/project workspaces and from approval, document, evidence, inspection, delay, audit, billing, login, and registration flows. No customer testimonials, partnerships, certifications, or operational claims may be invented for advertising or marketing.

@@ -13,6 +13,10 @@ Browser → Next.js web → /api/v1 FastAPI → PostgreSQL
 
 The worker is the same deployable codebase run with a worker command. It handles virus scan callbacks, metadata extraction, notifications, and AI jobs. An outbox row is inserted in the same database transaction as the business event; a worker may retry delivery idempotently. No product action depends on a worker completing synchronously.
 
+Billing is an internal module, not a separate service. Its provider port isolates checkout creation, payment verification, subscription synchronization, refunds, and invoice retrieval from the rest of the product. Razorpay is the initial proposed adapter; its webhook reaches a narrowly scoped API endpoint, is signature-verified against the raw request body, and is processed idempotently. The authoritative local subscription and entitlement records are updated transactionally before an outbox event is emitted. Details are in `BILLING_SPEC.md`.
+
+Public advertising, if approved, is a small public-site configuration concern rather than a product-domain module. It can render only a reviewed placement on allowlisted public content routes. The authenticated web shell never requests or renders ad configuration. See `MONETIZATION_SPEC.md`.
+
 ## Tenant, organization, and project model
 
 `organization` is the tenant boundary. Every tenant-owned row carries `organization_id`; every project-scoped row also carries `project_id`. API repositories require a `RequestContext` containing authenticated user, active organization, and—where applicable—project membership. The context is derived server-side, never from a body field or frontend claim.
@@ -36,8 +40,12 @@ Modules live under `apps/api/app/modules/<domain>/` and expose routers, Pydantic
 | notifications | preferences, in-app records, delivery intents           | recipient resolution and outbox intents              |
 | intelligence  | retrieval jobs, citations, AI outputs                   | policy-filtered, read-only assistance                |
 | reporting     | saved/reporting projections                             | scoped, read-only reporting queries                  |
+| billing       | plans, subscriptions, payments, invoices, entitlements  | organization billing and provider adapter boundary   |
+| public_site   | reviewed public-page placement configuration            | allowlisted, non-personalized advertising only       |
 
 Repositories only query/persist their module's aggregate tables and always receive an organization/project scope. Services enforce lifecycle transitions, authorization, and transaction boundaries. Routers remain thin. Direct repository use across modules is prohibited except for explicit read-only interfaces; cross-domain writes are coordinated by the initiating service.
+
+The billing module may read organization identity and write entitlement state, but product modules consume a narrow `EntitlementService` interface rather than calling a payment provider. The public-site module is deliberately unable to access tenant data, session identity, project data, or advertising placements from authenticated routes.
 
 ## Identity, authentication, and authorization
 
@@ -46,6 +54,8 @@ Use an OIDC-compliant identity provider selected before implementation. The API 
 The preferred browser pattern is authorization-code flow with PKCE and a same-site, `HttpOnly`, `Secure` session cookie held by the Next.js backend-for-frontend layer or API session endpoint. Session records store only a hash of opaque refresh/session tokens, device metadata, expiry, revocation time, and rotation lineage. Bearer access tokens are short-lived and never persisted in localStorage. CSRF protection applies to cookie-authenticated mutations.
 
 Permissions are named capabilities (`document.version.submit`, `workflow.decision.record`, `milestone.inspect`, `report.read`) assigned to project roles. Evaluation order is: authenticated user → active organization membership → active project membership → role permissions → resource predicates. Resource predicates include project match, document classification, submission/decision separation, workflow step eligibility, and evidence ownership. A role's permissions are additive; explicit membership overrides are only permitted as auditable allow/deny grants approved by policy. The API returns a capability summary for UI affordances, but the UI is never an authorization boundary.
+
+Tenant isolation is fail-closed: no repository exposes an unscoped finder for tenant-owned aggregates, and every direct resource lookup constrains `organization_id` (and `project_id` where applicable) in the same query as the identifier. Membership revocation is checked at command/read time rather than cached as a client claim. Contract tests must attempt cross-tenant reads, writes, downloads, signed upload grants, report exports, notification rendering, AI retrieval, and billing access using valid identities from another tenant; each must return an indistinguishable not-found/forbidden response and create an appropriate security audit event.
 
 ## Workflow and governance behavior
 

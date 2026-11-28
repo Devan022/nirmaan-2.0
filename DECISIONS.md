@@ -14,6 +14,21 @@ This document records important architectural and design decisions made during d
 **Decision:** Document versions, approval decisions, audit events, submitted evidence, and delay assessments are append-only. Corrections use a superseding record linked to the original.
 **Consequence:** The system preserves evidence lineage and prevents silent historical rewrites. Privacy/legal erasure requests require a documented redaction strategy rather than deletion of audit history.
 
+## Decision 13: Organization-owned, provider-independent billing
+**Date:** 2026-11-29
+**Decision:** Subscription, payment, invoice, usage, and entitlement records belong to an organization. A billing module exposes a provider-neutral interface; Razorpay is the initial intended adapter. Provider webhooks are verified server-side and idempotently normalized before local entitlements change.
+**Consequence:** Payment-provider specifics do not leak into construction governance modules. No browser-reported payment status can grant access, and an adapter can be replaced without rewriting product authorization.
+
+## Decision 14: Public-only optional advertising
+**Date:** 2026-11-29
+**Decision:** Advertising, if approved later, is optional and limited to reviewed allowlisted unauthenticated public content pages. It is prohibited from all authenticated workspaces and governance, billing, authentication, registration, and contact flows.
+**Consequence:** Advertising cannot influence project operation or introduce third-party tracking into tenant workspaces. The feature remains disabled until commercial, privacy, and security controls are approved.
+
+## Decision 15: Containerized API with provider-neutral infrastructure boundaries
+**Date:** 2026-11-29
+**Decision:** The FastAPI application is prepared as one non-root container using locked `uv` dependencies, managed PostgreSQL, and private S3-compatible storage. Its worker remains a process of the same modular-monolith codebase and consumes the transactional outbox; Redis/message-broker infrastructure is not introduced.
+**Consequence:** API and worker runtime roles can scale independently without splitting domain ownership. Production providers, job scheduling, recovery targets, and alerting remain explicit deployment decisions rather than embedded application dependencies.
+
 ## Decision 1: SQLite for Prototype Database
 **Date:** 2026-08-20
 **Context:** The requirements specify PostgreSQL, but for a zero-dependency SIH prototype demo, requiring PostgreSQL installation adds friction.
