@@ -12,7 +12,8 @@
 - Responsive public NIRMAAN website, route-level metadata, and frontend-only accessible forms
 - Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration (not yet observed running in GitHub)
 - API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
-- Deployment, infrastructure, and operations runbooks for Vercel, separate API hosting, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
+- Deployment, infrastructure, and operations runbooks for Vercel Services, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
+- Vercel Services configuration for Next.js `web` at `/` and FastAPI `api` only through `/api/*`; no Vercel project or deployment has been created or verified
 
 ## Not started
 
@@ -21,7 +22,7 @@
 - Product API endpoints and UI screens
 - Document storage, evidence, audit history, approvals, notifications, and AI features
 - Billing provider adapter, checkout, webhooks, invoices, subscriptions, entitlements, usage metering, and public advertising
-- Staging/production infrastructure provisioning, deployment automation, Sentry integration, backups/restore exercises, and security hardening
+- Staging/production infrastructure provisioning, Vercel project/environment setup, worker/daemon deployment, Sentry integration, backups/restore exercises, and security hardening
 
 ## Audit — 2026-11-29
 
@@ -39,6 +40,7 @@
 - The 10 Playwright public-site tests are discovered but cannot launch because the local Chromium executable for Playwright is not installed. This is an environment dependency before test assertions; CI installs Chromium explicitly.
 - PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified because the domain schema/migrations are intentionally not implemented and no local database verification has been recorded.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
+- Vercel Services is documented by Vercel as Beta. Its project-level framework setting, Vercel environment variable, actual build, and preview/production deployment have not been verified.
 
 ### Findings requiring follow-up
 

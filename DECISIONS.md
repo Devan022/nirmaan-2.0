@@ -29,6 +29,11 @@ This document records important architectural and design decisions made during d
 **Decision:** The FastAPI application is prepared as one non-root container using locked `uv` dependencies, managed PostgreSQL, and private S3-compatible storage. Its worker remains a process of the same modular-monolith codebase and consumes the transactional outbox; Redis/message-broker infrastructure is not introduced.
 **Consequence:** API and worker runtime roles can scale independently without splitting domain ownership. Production providers, job scheduling, recovery targets, and alerting remain explicit deployment decisions rather than embedded application dependencies.
 
+## Decision 16: Vercel Services for shared-domain web and API ingress
+**Date:** 2026-11-29
+**Decision:** Deploy the Next.js web application and request-serving FastAPI API as `web` and `api` services in one Vercel Services project. Public traffic routes to `web` at `/` and to `api` only at `/api/*`; no service binding exists until a server-side service call is introduced.
+**Consequence:** The API uses Vercel's function runtime, while the existing Dockerfile remains available for an approved outbox worker/daemon or alternate host. Vercel Services is Beta, so Vercel project configuration and production suitability require explicit verification before launch.
+
 ## Decision 1: SQLite for Prototype Database
 **Date:** 2026-08-20
 **Context:** The requirements specify PostgreSQL, but for a zero-dependency SIH prototype demo, requiring PostgreSQL installation adds friction.

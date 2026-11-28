@@ -100,9 +100,21 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/api/health", tags=["infrastructure"], include_in_schema=False)
+def public_health() -> dict[str, str]:
+    """Liveness alias for the Vercel Services public `/api/*` route."""
+    return health()
+
+
 @app.get("/readyz", tags=["infrastructure"], include_in_schema=False)
 def readiness() -> Response:
     """Readiness check that only reports a generic availability result."""
     if database_is_ready():
         return JSONResponse({"status": "ready"})
     return JSONResponse(status_code=503, content={"status": "unavailable"})
+
+
+@app.get("/api/readyz", tags=["infrastructure"], include_in_schema=False)
+def public_readiness() -> Response:
+    """Readiness alias for the Vercel Services public `/api/*` route."""
+    return readiness()
