@@ -52,3 +52,11 @@ npm run test:e2e
 Run `uv lock` after an intentional backend dependency change and commit `apps/api/uv.lock`. Run `npm install` after web dependency changes and commit the root `package-lock.json`.
 
 See `AGENTS.md` for permanent engineering rules and `docs/IMPLEMENTATION_STATUS.md` for the current delivery boundary.
+
+## Architecture records
+
+- `docs/PRODUCT_SPEC.md` — product boundary and commercial scope
+- `docs/ARCHITECTURE.md` and `docs/DATABASE_SCHEMA.md` — modular-monolith and data design
+- `docs/API_SPEC.md` and `docs/SECURITY.md` — API and security contract
+- `docs/BILLING_SPEC.md` and `docs/MONETIZATION_SPEC.md` — proposed billing, entitlements, and public advertising boundary
+- `docs/DEPLOYMENT.md` and `docs/GITHUB_WORKFLOW.md` — proposed production topology and delivery controls

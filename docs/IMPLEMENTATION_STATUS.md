@@ -7,8 +7,12 @@
 - FastAPI, SQLAlchemy, Alembic, Pydantic, and pytest API workspace configuration
 - Linting, formatting, test, environment, and documentation conventions
 - Implementation-ready architecture, database, API, security, and frontend specifications
+- Production-readiness architecture for tenancy, billing/entitlements, public-only advertising, deployment, and GitHub delivery controls
 - Shared Tailwind/shadcn-aligned token layer and reusable UI primitives
 - Responsive public NIRMAAN website, route-level metadata, and frontend-only accessible forms
+- Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration (not yet observed running in GitHub)
+- API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
+- Deployment, infrastructure, and operations runbooks for Vercel, separate API hosting, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
 
 ## Not started
 
@@ -16,9 +20,10 @@
 - Domain data model and migrations
 - Product API endpoints and UI screens
 - Document storage, evidence, audit history, approvals, notifications, and AI features
-- CI/CD, containerization, deployment, observability, and security hardening
+- Billing provider adapter, checkout, webhooks, invoices, subscriptions, entitlements, usage metering, and public advertising
+- Staging/production infrastructure provisioning, deployment automation, Sentry integration, backups/restore exercises, and security hardening
 
-## Audit — 2026-11-28
+## Audit — 2026-11-29
 
 ### Verified
 
@@ -26,17 +31,20 @@
 - The production server returns HTTP 200 for `/`, `/about`, `/features`, `/solutions`, `/how-it-works`, `/contact`, `/login`, and `/register`.
 - API Ruff lint/format checks and the health test pass; Uvicorn starts and `GET /health` returns `200 {"status":"ok"}`.
 - Root `package-lock.json` and API `uv.lock` exist. Alembic now reads `DATABASE_URL` only from application settings rather than an INI connection string.
+- Production settings validation and structured request logging smoke test pass with an explicit database URL and CORS origin. API tests now cover liveness and safe unavailable readiness responses.
+- GitHub workflow YAML parses locally; workflows use immutable reviewed action commits and contain no application/deployment secrets.
 
 ### Not verified / blocked
 
-- The 10 Playwright public-site tests are discovered but cannot run because the local Chromium executable for Playwright is not installed. This is an environment dependency, not a test assertion failure.
-- PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified: no `apps/api/.env` or local PostgreSQL service is configured, and the domain schema/migrations are intentionally not implemented.
+- The 10 Playwright public-site tests are discovered but cannot launch because the local Chromium executable for Playwright is not installed. This is an environment dependency before test assertions; CI installs Chromium explicitly.
+- PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified because the domain schema/migrations are intentionally not implemented and no local database verification has been recorded.
+- Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
 
 ### Findings requiring follow-up
 
-- This workspace is not a Git repository, so secret-ignore behavior and change history cannot be verified through Git.
-- `npm audit --omit=dev` reports five transitive vulnerabilities (four high, one moderate) through Playwright, Next/PostCSS, and Sharp. Remediation includes a Next.js major upgrade; review and upgrade deliberately rather than forcing it.
-- `apps/api/app/main.py` does not load `Settings`, so the health-only API can start without `DATABASE_URL` even though importing `app.config` correctly fails without it. Decide whether all environments must fail fast on missing database configuration before adding API modules.
+- A Git repository and public `origin` remote now exist. Branch protection, GitHub Environments, required reviewers, secret scanning/code scanning settings, and an observed GitHub Actions run have not yet been verified.
+- `npm audit --omit=dev --audit-level=high` fails with five transitive vulnerabilities (four high, one moderate) through Playwright, Next/PostCSS, and Sharp. Remediation includes a Next.js major upgrade; review and upgrade deliberately rather than forcing it. The CI security job intentionally fails on these findings.
+- The API now validates `DATABASE_URL` and explicit `CORS_ORIGINS` on production startup; confirm the final host's proxy IP range, pool sizing, and failure/restart policy before deployment.
 - `class-variance-authority` is declared but not imported by the current web source. Remove it or adopt it when a component needs variant composition.
 
 ## Explicitly unresolved
@@ -47,3 +55,7 @@
 - Approval template authoring scope, workflow delegation/escalation policy, and required quorum rules
 - Contractual P1/P2/P3 definitions, delay taxonomy, and responsibility adjudication policy
 - AI model/provider, data-processing agreement, citation UX, and retention policy
+- Billing price/tax/currency, trial/grace/refund authority, invoice jurisdiction, and Enterprise contract policy
+- Hosting/provider selection, RPO/RTO, residency, deployment approvals, and production incident ownership
+- Advertising network/sponsorship policy, creative review, consent, and third-party tracking approval
+- Production host/vendor selection, worker schedule/lease policy, monitoring/Sentry data-processing review, and concrete RPO/RTO targets
