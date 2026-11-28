@@ -5,31 +5,32 @@
 NIRMAAN remains a modular monolith deployed as separately scalable runtime roles:
 
 ```text
-Internet → Vercel (Next.js public web and authenticated UI)
-                 → Python hosting (FastAPI /api/v1 and webhook ingress)
-                 → managed PostgreSQL
-                 → private S3-compatible object storage
-                 → same-codebase worker process (outbox jobs)
-                 → transactional email, error monitoring, approved external processors
+Internet → Vercel Services project
+                 ├→ Next.js `web` service at `/`
+                 └→ FastAPI `api` service at `/api/*`
+                           ├→ managed PostgreSQL
+                           ├→ private S3-compatible object storage
+                           ├→ separate worker/daemon target (outbox jobs, not yet deployed)
+                           └→ transactional email, error monitoring, approved external processors
 ```
 
-Vercel is the recommended Next.js host. FastAPI runs on separate managed Python/container hosting behind TLS and a private database/object-storage network policy. PostgreSQL is managed with point-in-time recovery. Object storage uses private buckets, encryption, lifecycle rules, quarantine/final prefixes, and narrowly scoped signed access. The worker is a separate process of the API codebase, not a microservice.
+Vercel Services is the approved request-serving deployment model for the Next.js web application and FastAPI API. The services share one deployment and public domain; the API is exposed only through the `/api/*` top-level rewrite. PostgreSQL is managed with point-in-time recovery. Object storage uses private buckets, encryption, lifecycle rules, quarantine/final prefixes, and narrowly scoped signed access. The outbox worker remains a separate process/daemon of the same codebase, not a microservice; it is not configured by the current Vercel Services deployment.
 
-## Web deployment on Vercel
+## Vercel Services deployment
 
-Configure the Vercel project with repository root directory `apps/web`, framework **Next.js**, and the root `package-lock.json`. `apps/web/vercel.json` runs `npm ci` and `npm run build:web` from the repository root so npm workspaces and the lockfile remain authoritative. Configure Vercel's Git integration for preview deployments on pull requests and production deployment only from `main`; no Vercel deployment has been created or verified by this repository.
+Configure one Vercel project at repository root with its framework set to **Services**. Root `vercel.json` defines `web` (`apps/web`, Next.js) and `api` (`apps/api`, FastAPI via `app.main:app`), preserving the existing workspace-aware `npm ci` and `npm run build:web` commands inside `web`. The ordered rewrites send `/api/(.*)` to `api` and every other path to `web`. Vercel Services preserves the `/api` prefix when it reaches FastAPI; `/api/health` and `/api/readyz` are safe public aliases for the existing local health endpoints.
 
-Set `NEXT_PUBLIC_API_BASE_URL` to the environment-specific public API base URL. It is intentionally browser-visible and must contain no credential. Configure private API, storage, identity, monitoring, payment, and email values only in their respective server-side host secret stores, never in Vercel public variables.
+Set `NEXT_PUBLIC_API_BASE_URL=/api/v1` in Vercel Project Environment Variables for Preview and Production. It is intentionally browser-visible and must contain no credential. The checked-in web environment example retains its localhost API value so independent local development continues to work. Configure private API, storage, identity, monitoring, payment, and email values only in their respective server-side host secret stores, never in Vercel public variables. Configure Vercel's Git integration for preview deployments on pull requests and production deployment only from `main`; no Vercel deployment has been created or verified by this repository.
 
-## API deployment on separate Python hosting
+## FastAPI runtime and background processing
 
-Build `apps/api/Dockerfile` with the `apps/api` directory as the build context. It uses the locked `uv.lock`, runs as a non-root user, and keeps no persistent project bytes in its filesystem. The production startup command is:
+Vercel discovers the supported `app/main.py` FastAPI entrypoint; root `vercel.json` makes that resolution explicit as `app.main:app`. Vercel runs the API as a function, so do not use the Dockerfile or Uvicorn command for this Vercel API service. The existing Dockerfile remains available for a future outbox worker/daemon or an approved alternate host and uses locked `uv` dependencies, a non-root user, and no persistent project files. Its production command is:
 
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Provide `PORT` from the host where required. `GET /health` is a process liveness probe; `GET /readyz` checks the configured PostgreSQL connection and returns only `ready` or `unavailable`. Configure platform health checks to use `/health` for restart decisions and `/readyz` for traffic readiness. Run Alembic as a one-off release job before compatible application code, not in every web worker startup.
+`GET /api/health` is the public liveness probe; `GET /api/readyz` checks the configured PostgreSQL connection and returns only `ready` or `unavailable`. Local/container routes `/health` and `/readyz` remain unchanged. Run Alembic as a one-off release task before compatible application code, not in a function invocation. Background outbox execution must use an approved Vercel daemon/queue design or separate worker host before that module is implemented; a request-serving service must not poll continuously.
 
 The API reads allowlisted CORS origins, trusted proxy IPs, database pool controls, and log level from environment settings. Production startup rejects a missing `DATABASE_URL` or `CORS_ORIGINS`; proxy headers are trusted only when `TRUSTED_PROXY_IPS` is explicit. See `apps/api/.env.example` for variable names, never values.
 
