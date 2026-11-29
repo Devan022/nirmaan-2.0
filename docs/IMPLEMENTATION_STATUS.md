@@ -10,7 +10,7 @@
 - Production-readiness architecture for tenancy, billing/entitlements, public-only advertising, deployment, and GitHub delivery controls
 - Shared Tailwind/shadcn-aligned token layer and reusable UI primitives
 - Responsive public NIRMAAN website, route-level metadata, and frontend-only accessible forms
-- Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration (not yet observed running in GitHub)
+- Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration
 - API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
 - Deployment, infrastructure, and operations runbooks for Vercel, separate API hosting, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
 
@@ -27,7 +27,9 @@
 
 ### Verified
 
-- Prettier, web ESLint, TypeScript type checking, and the production Next.js build pass.
+- Prettier, web ESLint, TypeScript type checking, and the production Next.js 16.4.6 build pass.
+- Playwright 1.65.1 installs Chromium locally and all 10 public-site browser tests pass. The CI job uses Ubuntu 24.04, which is supported by this Playwright release.
+- Both the production audit (`npm audit --omit=dev --audit-level=high`) and the complete npm audit report no vulnerabilities after the Next.js, React, Playwright, PostCSS-transitive, Sharp-transitive, and ESLint dependency upgrades.
 - The production server returns HTTP 200 for `/`, `/about`, `/features`, `/solutions`, `/how-it-works`, `/contact`, `/login`, and `/register`.
 - API Ruff lint/format checks and the health test pass; Uvicorn starts and `GET /health` returns `200 {"status":"ok"}`.
 - Root `package-lock.json` and API `uv.lock` exist. Alembic now reads `DATABASE_URL` only from application settings rather than an INI connection string.
@@ -36,14 +38,14 @@
 
 ### Not verified / blocked
 
-- The 10 Playwright public-site tests are discovered but cannot launch because the local Chromium executable for Playwright is not installed. This is an environment dependency before test assertions; CI installs Chromium explicitly.
+- GitHub Actions pull request run 46233454043 passed all configured checks: web quality/build, API quality/tests, Playwright browser tests, production npm audit, and Dependency Review.
 - PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified because the domain schema/migrations are intentionally not implemented and no local database verification has been recorded.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
 
 ### Findings requiring follow-up
 
-- A Git repository and public `origin` remote now exist. Branch protection, GitHub Environments, required reviewers, secret scanning/code scanning settings, and an observed GitHub Actions run have not yet been verified.
-- `npm audit --omit=dev --audit-level=high` fails with five transitive vulnerabilities (four high, one moderate) through Playwright, Next/PostCSS, and Sharp. Remediation includes a Next.js major upgrade; review and upgrade deliberately rather than forcing it. The CI security job intentionally fails on these findings.
+- Branch protection, GitHub Environments, required reviewers, and code scanning settings have not yet been verified. GitHub Dependency Graph, secret scanning, and push protection are enabled.
+- Dependabot alerts and security updates are disabled. They are not required for Dependency Review in this public repository, but should be enabled to receive future repository vulnerability alerts and automated security-update pull requests.
 - The API now validates `DATABASE_URL` and explicit `CORS_ORIGINS` on production startup; confirm the final host's proxy IP range, pool sizing, and failure/restart policy before deployment.
 - `class-variance-authority` is declared but not imported by the current web source. Remove it or adopt it when a component needs variant composition.
 

@@ -15,7 +15,7 @@
     "test:e2e": "playwright test --pass-with-no-tests"
   },
   "devDependencies": {
-    "@playwright/test": "1.55.0",
+    "@playwright/test": "1.65.1",
     "prettier": "3.6.2"
   },
   "packageManager": "npm@11.19.0",

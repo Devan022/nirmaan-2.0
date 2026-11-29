@@ -29,6 +29,11 @@ This document records important architectural and design decisions made during d
 **Decision:** The FastAPI application is prepared as one non-root container using locked `uv` dependencies, managed PostgreSQL, and private S3-compatible storage. Its worker remains a process of the same modular-monolith codebase and consumes the transactional outbox; Redis/message-broker infrastructure is not introduced.
 **Consequence:** API and worker runtime roles can scale independently without splitting domain ownership. Production providers, job scheduling, recovery targets, and alerting remain explicit deployment decisions rather than embedded application dependencies.
 
+## Decision 16: Security-supported web and browser-test toolchain
+**Date:** 2026-11-29
+**Decision:** Upgrade the web workspace to Next.js 16.4.6 with its compatible React 19.3.1 and ESLint configuration, and upgrade Playwright to 1.65.1. Run browser tests on Ubuntu 24.04, a Playwright-supported GitHub Actions image.
+**Consequence:** The upgrade removes the known production dependency vulnerabilities addressed by the available compatible releases and restores browser-install support in CI. Next.js 16 requires Node.js 20.9 or later and generated its current TypeScript route type settings; its build and type checks are required gates for future upgrades.
+
 ## Decision 1: SQLite for Prototype Database
 **Date:** 2026-08-20
 **Context:** The requirements specify PostgreSQL, but for a zero-dependency SIH prototype demo, requiring PostgreSQL installation adds friction.
