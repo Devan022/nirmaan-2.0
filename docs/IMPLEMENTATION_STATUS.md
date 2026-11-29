@@ -12,13 +12,14 @@
 - Responsive public NIRMAAN website, route-level metadata, and frontend-only accessible forms
 - Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration
 - API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
+- Phase 1 database foundation: SQLAlchemy 2.x models, tenant-scoped repository helpers, session transaction dependency, and initial Alembic migration for identity, organization, access, project-scope, audit, outbox, and idempotency tables
 - Deployment, infrastructure, and operations runbooks for Vercel Services, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
 - Vercel Services configuration for Next.js `web` at `/` and FastAPI `api` only through `/api/*`; no Vercel project or deployment has been created or verified
 
 ## Not started
 
 - Authentication and authorization
-- Domain data model and migrations
+- Remaining domain data models and migrations beyond the Phase 1 identity/tenant foundation
 - Product API endpoints and UI screens
 - Document storage, evidence, audit history, approvals, notifications, and AI features
 - Billing provider adapter, checkout, webhooks, invoices, subscriptions, entitlements, usage metering, and public advertising
@@ -33,6 +34,7 @@
 - Both the production audit (`npm audit --omit=dev --audit-level=high`) and the complete npm audit report no vulnerabilities after the Next.js, React, Playwright, PostCSS-transitive, Sharp-transitive, and ESLint dependency upgrades.
 - The production server returns HTTP 200 for `/`, `/about`, `/features`, `/solutions`, `/how-it-works`, `/contact`, `/login`, and `/register`.
 - API Ruff lint/format checks and the health test pass; Uvicorn starts and `GET /health` returns `200 {"status":"ok"}`.
+- Initial migration `cfa6fb115eb0` has passed upgrade → downgrade → upgrade on an isolated disposable database. API tests include tenant-scope negative checks for organization memberships and projects.
 - Root `package-lock.json` and API `uv.lock` exist. Alembic now reads `DATABASE_URL` only from application settings rather than an INI connection string.
 - Production settings validation and structured request logging smoke test pass with an explicit database URL and CORS origin. API tests now cover liveness and safe unavailable readiness responses.
 - GitHub workflow YAML parses locally; workflows use immutable reviewed action commits and contain no application/deployment secrets.
@@ -40,7 +42,7 @@
 ### Not verified / blocked
 
 - GitHub Actions pull request run 46233454043 passed all configured checks: web quality/build, API quality/tests, Playwright browser tests, production npm audit, and Dependency Review.
-- PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified because the domain schema/migrations are intentionally not implemented and no local database verification has been recorded.
+- A real Neon/PostgreSQL connection has not been verified because no database credentials or instance have been provisioned. The migration cycle was verified only against an isolated disposable database; no production database behavior is claimed.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
 - Vercel Services is documented by Vercel as Beta. Its project-level framework setting, Vercel environment variable, actual build, and preview/production deployment have not been verified.
 
