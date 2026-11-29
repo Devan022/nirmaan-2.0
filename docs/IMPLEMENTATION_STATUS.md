@@ -38,13 +38,13 @@
 
 ### Not verified / blocked
 
-- The updated CI workflow requires an observed GitHub pull-request run before it can be marked verified.
+- GitHub Actions pull request run 46233454043 passed all configured checks: web quality/build, API quality/tests, Playwright browser tests, production npm audit, and Dependency Review.
 - PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified because the domain schema/migrations are intentionally not implemented and no local database verification has been recorded.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
 
 ### Findings requiring follow-up
 
-- Branch protection, GitHub Environments, required reviewers, code scanning settings, and an observed GitHub Actions run have not yet been verified. GitHub Dependency Graph, secret scanning, and push protection are enabled.
+- Branch protection, GitHub Environments, required reviewers, and code scanning settings have not yet been verified. GitHub Dependency Graph, secret scanning, and push protection are enabled.
 - Dependabot alerts and security updates are disabled. They are not required for Dependency Review in this public repository, but should be enabled to receive future repository vulnerability alerts and automated security-update pull requests.
 - The API now validates `DATABASE_URL` and explicit `CORS_ORIGINS` on production startup; confirm the final host's proxy IP range, pool sizing, and failure/restart policy before deployment.
 - `class-variance-authority` is declared but not imported by the current web source. Remove it or adopt it when a component needs variant composition.
