@@ -13,9 +13,10 @@
 - Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration
 - API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
 - Phase 1 database foundation: SQLAlchemy 2.x models, tenant-scoped repository helpers, session transaction dependency, and initial Alembic migration for identity, organization, access, project-scope, audit, outbox, and idempotency tables
-- Neon configuration separates the pooled runtime `DATABASE_URL` from direct `MIGRATION_DATABASE_URL`; no Neon connection or migration has been run from this repository
+- Neon runtime configuration separates pooled `DATABASE_URL` from direct `MIGRATION_DATABASE_URL`; both are stored as sensitive Vercel Preview-only variables
+- Neon development database `nirmaan-dev` provisioned in AWS Singapore (PostgreSQL 17); initial identity schema revision `cfa6fb115eb0` applied and verified on the `development` branch
+- Vercel Services project configured for Next.js `web` at `/` and FastAPI `api` through `/api/*`; current Neon-configured Preview deployment reached Ready
 - Deployment, infrastructure, and operations runbooks for Vercel Services, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
-- Vercel Services configuration for Next.js `web` at `/` and FastAPI `api` only through `/api/*`; no Vercel project or deployment has been created or verified
 
 ## Not started
 
@@ -24,7 +25,7 @@
 - Product API endpoints and UI screens
 - Document storage, evidence, audit history, approvals, notifications, and AI features
 - Billing provider adapter, checkout, webhooks, invoices, subscriptions, entitlements, usage metering, and public advertising
-- Staging/production infrastructure provisioning, Vercel project/environment setup, worker/daemon deployment, Sentry integration, backups/restore exercises, and security hardening
+- Production database provisioning/configuration, worker/daemon deployment, Sentry integration, backups/restore exercises, and final security hardening
 
 ## Audit — 2026-11-29
 
@@ -34,24 +35,24 @@
 - Playwright 1.65.1 installs Chromium locally and all 10 public-site browser tests pass. The CI job uses Ubuntu 24.04, which is supported by this Playwright release.
 - Both the production audit (`npm audit --omit=dev --audit-level=high`) and the complete npm audit report no vulnerabilities after the Next.js, React, Playwright, PostCSS-transitive, Sharp-transitive, and ESLint dependency upgrades.
 - The production server returns HTTP 200 for `/`, `/about`, `/features`, `/solutions`, `/how-it-works`, `/contact`, `/login`, and `/register`.
-- API Ruff lint/format checks and the health test pass; Uvicorn starts and `GET /health` returns `200 {"status":"ok"}`.
-- Initial migration `cfa6fb115eb0` has passed upgrade → downgrade → upgrade on an isolated disposable database. API tests include tenant-scope negative checks for organization memberships and projects.
-- Root `package-lock.json` and API `uv.lock` exist. Alembic now reads `DATABASE_URL` only from application settings rather than an INI connection string.
-- Production settings validation and structured request logging smoke test pass with an explicit database URL and CORS origin. API tests now cover liveness and safe unavailable readiness responses.
-- GitHub workflow YAML parses locally; workflows use immutable reviewed action commits and contain no application/deployment secrets.
+- API Ruff lint/format checks and health tests pass; Uvicorn starts and `GET /health` returns `200 {"status":"ok"}`.
+- Initial migration `cfa6fb115eb0` passed upgrade → downgrade → upgrade on an isolated disposable database.
+- The same initial identity schema revision `cfa6fb115eb0` is now applied to the Neon `nirmaan-dev` development branch. The Neon database reports 19 tables including `alembic_version`, and the `nirmaan_app` role successfully queried PostgreSQL 17.12.
+- GitHub PR #12 (Neon runtime/migration URL configuration) was merged to `main` as `031503268926326cbf57be245dfb836704208ede`; all five CI jobs passed on its final commit.
+- Vercel Preview-only sensitive variables `DATABASE_URL` (pooled) and `MIGRATION_DATABASE_URL` (direct) were created. Production and Development targets were not changed.
+- A new Preview deployment for `feature/neon-database-configuration` reached Vercel state `READY`.
 
 ### Not verified / blocked
 
-- GitHub Actions pull request run 46233454043 passed all configured checks: web quality/build, API quality/tests, Playwright browser tests, production npm audit, and Dependency Review.
-- A real Neon/PostgreSQL connection has not been verified because no database credentials or instance have been provisioned. The migration cycle was verified only against an isolated disposable database; no production database behavior is claimed.
+- The new Preview deployment's `/api/health` and `/api/readyz` endpoints have not yet been verified end-to-end with Vercel authentication. The Neon connection itself was independently verified through Neon.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
-- Vercel Services is documented by Vercel as Beta. Its project-level framework setting, Vercel environment variable, actual build, and preview/production deployment have not been verified.
+- The Vercel project remains on the Hobby plan; confirm plan limits, deployment protection, and preview workflow requirements before inviting external testers.
 
 ### Findings requiring follow-up
 
 - Branch protection, GitHub Environments, required reviewers, and code scanning settings have not yet been verified. GitHub Dependency Graph, secret scanning, and push protection are enabled.
 - Dependabot alerts and security updates are disabled. They are not required for Dependency Review in this public repository, but should be enabled to receive future repository vulnerability alerts and automated security-update pull requests.
-- The API now validates `DATABASE_URL` and explicit `CORS_ORIGINS` on production startup; confirm the final host's proxy IP range, pool sizing, and failure/restart policy before deployment.
+- The API now validates `DATABASE_URL` and explicit `CORS_ORIGINS` on production startup; confirm the final host's proxy IP range, pool sizing, and failure/restart policy before production deployment.
 - `class-variance-authority` is declared but not imported by the current web source. Remove it or adopt it when a component needs variant composition.
 
 ## Explicitly unresolved
