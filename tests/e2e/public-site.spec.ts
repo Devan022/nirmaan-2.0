@@ -14,14 +14,17 @@ const publicRoutes = [
 for (const route of publicRoutes) {
   test(`renders ${route}`, async ({ page }) => {
     await page.goto(route);
-    await expect(page.locator('main')).toBeVisible();
+    await expect(page.getByRole('main').last()).toBeVisible();
     await expect(page).toHaveTitle(/NIRMAAN/);
   });
 }
 
 test('primary navigation reaches the feature page', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Features', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'Primary navigation' })
+    .getByRole('link', { name: 'Features', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/features$/);
   await expect(page.getByRole('heading', { name: /everything in its place/i })).toBeVisible();
 });
