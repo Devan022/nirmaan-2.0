@@ -41,10 +41,12 @@
 - GitHub PR #12 (Neon runtime/migration URL configuration) was merged to `main` as `031503268926326cbf57be245dfb836704208ede`; all five CI jobs passed on its final commit.
 - Vercel Preview-only sensitive variables `DATABASE_URL` (pooled) and `MIGRATION_DATABASE_URL` (direct) were created. Production and Development targets were not changed.
 - A new Preview deployment for `feature/neon-database-configuration` reached Vercel state `READY`.
+- Through the authenticated Vercel deployment-access connector, Preview `/api/health` returned HTTP 200 `{"status":"ok"}` and `/api/readyz` returned HTTP 200 `{"status":"ready"}`. This confirms the deployed FastAPI runtime can reach Neon using the pooled runtime URL.
+- The current `main` Production deployment returned HTTP 200 from `/api/health`. Production database readiness has not been enabled or claimed.
 
 ### Not verified / blocked
 
-- The new Preview deployment's `/api/health` and `/api/readyz` endpoints have not yet been verified end-to-end with Vercel authentication. The Neon connection itself was independently verified through Neon.
+- The Neon schema was applied using Neon's staged database-migration workflow after validating the generated DDL on a disposable branch. The resulting 19-table schema and Alembic revision were verified in Neon. The Alembic CLI itself has not yet been executed against Neon.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
 - The Vercel project remains on the Hobby plan; confirm plan limits, deployment protection, and preview workflow requirements before inviting external testers.
 
