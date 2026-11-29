@@ -6,8 +6,8 @@
 | ----------- | --------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | Local       | developer feedback                | Next.js + API locally; disposable/local PostgreSQL; local-compatible storage emulator only if needed | sandbox/test-only keys in ignored `.env` files       |
 | CI          | reproducible validation           | ephemeral GitHub runner; no production database or secrets                                           | no live provider calls                               |
-| Staging     | integration and release rehearsal | isolated Vercel preview/staging, API host, PostgreSQL, bucket, and worker                            | provider sandboxes and synthetic records only        |
-| Production  | customer service                  | Vercel web, separate API/worker role, managed PostgreSQL, private R2 bucket                          | approved production providers through secret manager |
+| Staging     | integration and release rehearsal | isolated Vercel Services preview/staging, PostgreSQL, bucket, and worker target                      | provider sandboxes and synthetic records only        |
+| Production  | customer service                  | Vercel `web`/`api` services, separate worker target, managed PostgreSQL, private R2 bucket           | approved production providers through secret manager |
 
 Never copy production project content, credentials, backups, or object files into lower environments. Each environment has isolated cloud accounts/projects, databases, buckets, domains, identities, and secret scopes.
 
@@ -19,9 +19,9 @@ Use Cloudflare R2 through its S3-compatible API for opaque-key private objects. 
 
 ## Transactional outbox worker
 
-The worker runs the same `apps/api` codebase in a separate process/replica and polls/claims committed `outbox_events`. It uses bounded batches, a lease/visibility timeout, exponential retry with jitter, and idempotent handler keys. A permanently failed event is retained with failure metadata for manual replay/dead-letter review; it is not silently discarded. Worker shutdown stops new claims, finishes or releases leased work within a bounded period, and records outcome safely.
+The worker runs the same `apps/api` codebase in a separate daemon/worker target and polls/claims committed `outbox_events`. It uses bounded batches, a lease/visibility timeout, exponential retry with jitter, and idempotent handler keys. A permanently failed event is retained with failure metadata for manual replay/dead-letter review; it is not silently discarded. Worker shutdown stops new claims, finishes or releases leased work within a bounded period, and records outcome safely.
 
-The scheduling/lease implementation is not yet built. It must be backed by PostgreSQL row locking/leases until a measured need and ADR justify a broker. Monitor queue age, attempt count, dead-letter count, handler failures, and worker liveness; alert without including project content in monitoring payloads.
+The scheduling/lease implementation is not yet built. It must be backed by PostgreSQL row locking/leases until a measured need and ADR justify a broker. A Vercel request-serving service must not be used as a continuously polling worker; use an approved Vercel daemon/queue design or a separate worker host. Monitor queue age, attempt count, dead-letter count, handler failures, and worker liveness; alert without including project content in monitoring payloads.
 
 ## Backup, restore, and migration procedure
 

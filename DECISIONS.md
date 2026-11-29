@@ -34,6 +34,11 @@ This document records important architectural and design decisions made during d
 **Decision:** Upgrade the web workspace to Next.js 16.4.6 with its compatible React 19.3.1 and ESLint configuration, and upgrade Playwright to 1.65.1. Run browser tests on Ubuntu 24.04, a Playwright-supported GitHub Actions image.
 **Consequence:** The upgrade removes the known production dependency vulnerabilities addressed by the available compatible releases and restores browser-install support in CI. Next.js 16 requires Node.js 20.9 or later and generated its current TypeScript route type settings; its build and type checks are required gates for future upgrades.
 
+## Decision 17: Vercel Services for shared-domain web and API ingress
+**Date:** 2026-11-29
+**Decision:** Deploy the Next.js web application and request-serving FastAPI API as `web` and `api` services in one Vercel Services project. Public traffic routes to `web` at `/` and to `api` only at `/api/*`; no service binding exists until a server-side service call is introduced.
+**Consequence:** The API uses Vercel's function runtime, while the existing Dockerfile remains available for an approved outbox worker/daemon or alternate host. Vercel Services is Beta, so Vercel project configuration and production suitability require explicit verification before launch.
+
 ## Decision 1: SQLite for Prototype Database
 **Date:** 2026-08-20
 **Context:** The requirements specify PostgreSQL, but for a zero-dependency SIH prototype demo, requiring PostgreSQL installation adds friction.
