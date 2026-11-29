@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -9,6 +10,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_env: str = "development"
     database_url: str | None = None
+    migration_database_url: str | None = None
     log_level: str = "INFO"
     cors_origins: str = ""
     trusted_proxy_ips: str = ""
@@ -37,6 +39,34 @@ class Settings(BaseSettings):
             raise RuntimeError("DATABASE_URL must be configured in production")
         if self.is_production and not self.cors_origin_list:
             raise RuntimeError("CORS_ORIGINS must be configured in production")
+
+    @staticmethod
+    def normalize_database_url(value: str, *, variable_name: str) -> str:
+        """Accept Neon/Postgres URLs while requiring SQLAlchemy's psycopg driver."""
+        try:
+            parsed = urlsplit(value)
+        except ValueError as error:
+            raise RuntimeError(f"{variable_name} must be a valid PostgreSQL URL") from error
+        scheme = parsed.scheme
+        if scheme in {"postgres", "postgresql"}:
+            scheme = "postgresql+psycopg"
+        if scheme != "postgresql+psycopg" or not parsed.hostname:
+            raise RuntimeError(f"{variable_name} must be a PostgreSQL connection URL")
+        return urlunsplit((scheme, parsed.netloc, parsed.path, parsed.query, parsed.fragment))
+
+    @property
+    def runtime_database_url(self) -> str:
+        if not self.database_url:
+            raise RuntimeError("DATABASE_URL is required for database access")
+        return self.normalize_database_url(self.database_url, variable_name="DATABASE_URL")
+
+    @property
+    def migration_url(self) -> str:
+        if not self.migration_database_url:
+            raise RuntimeError("MIGRATION_DATABASE_URL is required for Alembic migrations")
+        return self.normalize_database_url(
+            self.migration_database_url, variable_name="MIGRATION_DATABASE_URL"
+        )
 
 
 @lru_cache

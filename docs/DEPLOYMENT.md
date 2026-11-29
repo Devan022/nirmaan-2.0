@@ -32,7 +32,7 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 `GET /api/health` is the public liveness probe; `GET /api/readyz` checks the configured PostgreSQL connection and returns only `ready` or `unavailable`. Local/container routes `/health` and `/readyz` remain unchanged. Run Alembic as a one-off release task before compatible application code, not in a function invocation. Background outbox execution must use an approved Vercel daemon/queue design or separate worker host before that module is implemented; a request-serving service must not poll continuously.
 
-The API reads allowlisted CORS origins, trusted proxy IPs, database pool controls, and log level from environment settings. Production startup rejects a missing `DATABASE_URL` or `CORS_ORIGINS`; proxy headers are trusted only when `TRUSTED_PROXY_IPS` is explicit. See `apps/api/.env.example` for variable names, never values.
+The API reads allowlisted CORS origins, trusted proxy IPs, database pool controls, and log level from environment settings. Set `DATABASE_URL` to Neon's **pooled** connection string for the running API and `MIGRATION_DATABASE_URL` to Neon's **direct** connection string for Alembic release tasks. In the Neon console, select the `nirmaan` database and `nirmaan_app` role, copy each respective connection string, change its scheme to `postgresql+psycopg`, and retain `sslmode=require`. Store both only as server-side environment secrets. Production startup rejects a missing `DATABASE_URL` or `CORS_ORIGINS`; Alembic rejects a missing `MIGRATION_DATABASE_URL`. Proxy headers are trusted only when `TRUSTED_PROXY_IPS` is explicit.
 
 ## Environments
 

@@ -4,6 +4,7 @@ from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
 
@@ -16,17 +17,23 @@ class Base(DeclarativeBase):
 def get_engine() -> Engine:
     """Return the process-wide pooled database engine when persistence is configured."""
     settings = get_settings()
-    if not settings.database_url:
-        raise RuntimeError("DATABASE_URL is required for database access")
-
+    engine_options: dict[object, object] = {
+        "pool_pre_ping": True,
+        "connect_args": {"connect_timeout": settings.database_connect_timeout_seconds},
+    }
+    # Vercel instances are short lived; Neon pooled endpoints provide the shared pool.
+    if settings.app_env.lower() == "production":
+        engine_options["poolclass"] = NullPool
+    else:
+        engine_options.update(
+            pool_size=settings.database_pool_size,
+            max_overflow=settings.database_max_overflow,
+            pool_timeout=settings.database_pool_timeout_seconds,
+            pool_recycle=settings.database_pool_recycle_seconds,
+        )
     return create_engine(
-        settings.database_url,
-        pool_pre_ping=True,
-        pool_size=settings.database_pool_size,
-        max_overflow=settings.database_max_overflow,
-        pool_timeout=settings.database_pool_timeout_seconds,
-        pool_recycle=settings.database_pool_recycle_seconds,
-        connect_args={"connect_timeout": settings.database_connect_timeout_seconds},
+        settings.runtime_database_url,
+        **engine_options,
     )
 
 
