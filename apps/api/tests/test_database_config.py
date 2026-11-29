@@ -1,4 +1,5 @@
 import pytest
+from alembic.config import Config
 
 from app.config import Settings
 
@@ -28,3 +29,14 @@ def test_rejects_non_postgres_url_without_echoing_it() -> None:
     with pytest.raises(RuntimeError, match="PostgreSQL") as error:
         _ = Settings(database_url="mysql://user:secret@host/db").runtime_database_url
     assert "secret" not in str(error.value)
+
+
+@pytest.mark.parametrize("encoded_password", ["%40", "%2F", "%25"])
+def test_alembic_config_preserves_percent_encoded_migration_credentials(
+    encoded_password: str,
+) -> None:
+    raw_url = f"postgresql+psycopg://user:password{encoded_password}@host.example/nirmaan"
+    config = Config()
+    config.set_main_option("sqlalchemy.url", raw_url.replace("%", "%%"))
+
+    assert config.get_main_option("sqlalchemy.url") == raw_url
