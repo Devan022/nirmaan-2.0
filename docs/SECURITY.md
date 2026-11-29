@@ -10,6 +10,7 @@ The browser is untrusted. The Next.js UI may hide unavailable actions but has no
 - Prefer short-lived access tokens and rotating opaque refresh/session tokens in `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Store token hashes and revocation/rotation state server-side; never store authentication tokens in localStorage.
 - Use CSRF tokens/origin validation for cookie-authenticated mutations, rate-limit login/session endpoints, rotate sessions on privilege changes, and revoke all sessions on account disablement or suspected compromise.
 - MFA, SSO tenant discovery, service accounts, break-glass access, and identity-provider selection are unresolved and must be threat-modelled before launch.
+- Auth0 development uses the `NIRMAAN API` resource server (`https://api.nirmaan.app`) with RS256 and offline access disabled. `AUTH0_DOMAIN` and `AUTH0_AUDIENCE` are non-secret server configuration; an Auth0 client secret, when a Regular Web Application is registered, remains a server-side secret and must never enter `NEXT_PUBLIC_*` variables.
 
 ## Authorization
 

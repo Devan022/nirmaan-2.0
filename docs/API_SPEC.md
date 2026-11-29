@@ -12,6 +12,8 @@
 
 `POST /api/v1/auth/session` completes the approved OIDC/browser exchange; `DELETE /api/v1/auth/session` revokes the current session. The API accepts validated bearer tokens or its approved secure session mechanism. Each protected response includes a request ID; no endpoint trusts organization/project IDs from headers without verifying membership.
 
+The development Auth0 API audience is `https://api.nirmaan.app`; tokens for this audience are RS256-signed with a 3600-second lifetime. No authentication endpoint or Auth0 client application is implemented yet.
+
 The active organization is selected from a path parameter or server-managed session context. Project endpoints use `/organizations/{organization_id}/projects/{project_id}` and verify both path values. A capability endpoint, `GET /api/v1/organizations/{organization_id}/projects/{project_id}/me`, returns the current membership, roles, and allowed capability keys for UI rendering only.
 
 ## Resource groups

@@ -14,6 +14,7 @@
 - API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
 - Phase 1 database foundation: SQLAlchemy 2.x models, tenant-scoped repository helpers, session transaction dependency, and initial Alembic migration for identity, organization, access, project-scope, audit, outbox, and idempotency tables
 - Neon runtime configuration separates pooled `DATABASE_URL` from direct `MIGRATION_DATABASE_URL`; both are stored as sensitive Vercel Preview-only variables
+- Auth0 development API resource bootstrap: `NIRMAAN API` audience `https://api.nirmaan.app`, RS256, 3600-second token lifetime, and offline access disabled; user authentication and an Auth0 application remain unimplemented
 - Neon development database `nirmaan-dev` provisioned in AWS Singapore (PostgreSQL 17); initial identity schema revision `cfa6fb115eb0` applied and verified on the `development` branch
 - Vercel Services project configured for Next.js `web` at `/` and FastAPI `api` through `/api/*`; current Neon-configured Preview deployment reached Ready
 - Deployment, infrastructure, and operations runbooks for Vercel Services, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
