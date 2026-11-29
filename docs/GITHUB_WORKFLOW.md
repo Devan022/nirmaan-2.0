@@ -18,7 +18,7 @@ Never force-push shared branches. Require a current review, passing required che
 - Playwright tests with a CI-installed Chromium browser;
 - npm production dependency audit and GitHub's pull-request dependency review.
 
-The security audit is intentionally enforcing: it is not suppressed for known findings. At the time of this document, the repository's existing npm dependency audit findings need remediation before that job can be considered green. Dependency Review runs only for pull requests because it evaluates the proposed dependency diff. Action permissions are read-only by default, with the narrow pull-request permission required for Dependency Review. No workflow receives deployment or application secrets, including on pull requests.
+The security audit is intentionally enforcing: it is not suppressed for known findings. Dependency Review runs only for pull requests because it evaluates the proposed dependency diff. Action permissions are read-only by default, with the narrow pull-request permission required for Dependency Review. No workflow receives deployment or application secrets, including on pull requests.
 
 The workflow pins reviewed immutable action commits for `checkout`, `setup-node`, `setup-uv`, and `dependency-review-action`, with the reviewed release noted inline. It also uses locked npm/uv dependencies. Maintainers must review and deliberately update action SHAs, then enable GitHub secret scanning/code scanning where the account plan supports them.
 

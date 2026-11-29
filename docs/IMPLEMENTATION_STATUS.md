@@ -10,7 +10,7 @@
 - Production-readiness architecture for tenancy, billing/entitlements, public-only advertising, deployment, and GitHub delivery controls
 - Shared Tailwind/shadcn-aligned token layer and reusable UI primitives
 - Responsive public NIRMAAN website, route-level metadata, and frontend-only accessible forms
-- Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration (not yet observed running in GitHub)
+- Public Git repository, `develop` integration branch, contribution guide, PR template, and baseline GitHub Actions/Dependabot configuration
 - API runtime foundation: pooled SQLAlchemy engine factory, safe liveness/readiness endpoints, CORS/proxy settings, request correlation IDs, structured logs, graceful pool disposal, and production Dockerfile
 - Deployment, infrastructure, and operations runbooks for Vercel, separate API hosting, PostgreSQL, private S3-compatible storage, transactional outbox worker, and cost controls
 
@@ -38,14 +38,14 @@
 
 ### Not verified / blocked
 
-- The updated CI workflow has not yet run on GitHub; its actual runner result requires a pushed branch and GitHub Actions execution.
+- The updated CI workflow requires an observed GitHub pull-request run before it can be marked verified.
 - PostgreSQL connectivity, Alembic upgrade against a database, and database-backed API behavior are not verified because the domain schema/migrations are intentionally not implemented and no local database verification has been recorded.
 - Docker is unavailable in this development environment, so the production API Dockerfile has not been built locally.
 
 ### Findings requiring follow-up
 
-- A Git repository and public `origin` remote now exist. Branch protection, GitHub Environments, required reviewers, secret scanning/code scanning settings, and an observed GitHub Actions run have not yet been verified.
-- GitHub Dependency Review cannot run until repository Settings → Code security and analysis enables Dependency Graph (and Dependabot alerts). Secret Scanning and push protection are enabled; the security workflow remains enforcing.
+- Branch protection, GitHub Environments, required reviewers, code scanning settings, and an observed GitHub Actions run have not yet been verified. GitHub Dependency Graph, secret scanning, and push protection are enabled.
+- Dependabot alerts and security updates are disabled. They are not required for Dependency Review in this public repository, but should be enabled to receive future repository vulnerability alerts and automated security-update pull requests.
 - The API now validates `DATABASE_URL` and explicit `CORS_ORIGINS` on production startup; confirm the final host's proxy IP range, pool sizing, and failure/restart policy before deployment.
 - `class-variance-authority` is declared but not imported by the current web source. Remove it or adopt it when a component needs variant composition.
 
