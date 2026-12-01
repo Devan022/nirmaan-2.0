@@ -39,3 +39,16 @@ test('mobile navigation is operable and forms provide validation feedback', asyn
   await expect(page.getByText('Review the highlighted fields before submitting.')).toBeVisible();
   await expect(page.getByLabel('Work email')).toHaveAttribute('aria-invalid', 'true');
 });
+
+test('authentication pages direct users to the API-owned OIDC flow', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('link', { name: 'Continue securely' })).toHaveAttribute(
+    'href',
+    /\/api\/v1\/auth\/login/,
+  );
+  await page.goto('/register');
+  await expect(page.getByRole('link', { name: 'Create account securely' })).toHaveAttribute(
+    'href',
+    /signup=true/,
+  );
+});

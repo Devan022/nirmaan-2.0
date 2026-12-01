@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
+from app.auth_router import router as auth_router
 from app.config import get_settings
 from app.db import database_is_ready, dispose_engine
 from app.logging import configure_logging
@@ -92,6 +93,7 @@ if settings.trusted_proxy_ip_list:
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxy_ip_list)
 
 app.add_middleware(RequestContextMiddleware)
+app.include_router(auth_router)
 
 
 @app.get("/health", tags=["infrastructure"])

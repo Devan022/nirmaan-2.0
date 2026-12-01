@@ -92,58 +92,18 @@ export function ContactForm() {
 }
 
 export function AccessForm({ mode }: { mode: 'login' | 'register' }) {
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [notice, setNotice] = useState('');
   const isRegister = mode === 'register';
-  function submit(formData: FormData) {
-    const values = Object.fromEntries(formData.entries()) as Record<string, string>;
-    const nextErrors = validate(values, isRegister ? ['name', 'email', 'organization'] : ['email']);
-    setErrors(nextErrors);
-    setNotice(
-      Object.keys(nextErrors).length
-        ? 'Review the highlighted fields before continuing.'
-        : 'Authentication is not connected in this frontend preview.',
-    );
-  }
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? '/api/v1';
+  const loginUrl = `${apiBaseUrl}/auth/login?return_to=%2Fapp${isRegister ? '&signup=true' : ''}`;
   return (
-    <form action={submit} className="space-y-5" noValidate>
-      {isRegister ? (
-        <>
-          <div>
-            <Label htmlFor="name">Full name</Label>
-            <Input aria-invalid={Boolean(errors.name)} id="name" name="name" autoComplete="name" />
-            {errors.name ? <FieldHint error>{errors.name}</FieldHint> : null}
-          </div>
-          <div>
-            <Label htmlFor="organization">Organization</Label>
-            <Input
-              aria-invalid={Boolean(errors.organization)}
-              id="organization"
-              name="organization"
-              autoComplete="organization"
-            />
-            {errors.organization ? <FieldHint error>{errors.organization}</FieldHint> : null}
-          </div>
-        </>
-      ) : null}
-      <div>
-        <Label htmlFor="email">Work email</Label>
-        <Input
-          aria-invalid={Boolean(errors.email)}
-          autoComplete="email"
-          id="email"
-          name="email"
-          type="email"
-        />
-        {errors.email ? <FieldHint error>{errors.email}</FieldHint> : null}
-      </div>
-      {notice ? (
-        <p aria-live="polite" className="text-sm text-muted-foreground">
-          {notice}
-        </p>
-      ) : null}
-      <Button className="w-full" type="submit">
-        {isRegister ? 'Validate access request' : 'Continue securely'}
+    <div className="space-y-5">
+      <p className="text-sm leading-6 text-muted-foreground">
+        {isRegister
+          ? 'Create your identity through secure Universal Login. Your organization access is assigned only through an invitation or administrator action.'
+          : 'Continue through secure Universal Login. NIRMAAN never receives or stores your password.'}
+      </p>
+      <Button asChild className="w-full">
+        <a href={loginUrl}>{isRegister ? 'Create account securely' : 'Continue securely'}</a>
       </Button>
       <p className="text-center text-xs text-muted-foreground">
         {isRegister ? (
@@ -162,6 +122,6 @@ export function AccessForm({ mode }: { mode: 'login' | 'register' }) {
           </>
         )}
       </p>
-    </form>
+    </div>
   );
 }

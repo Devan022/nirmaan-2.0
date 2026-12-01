@@ -49,6 +49,8 @@ The billing module may read organization identity and write entitlement state, b
 
 ## Identity, authentication, and authorization
 
+The implemented Phase 2 authentication path uses Auth0 through FastAPI, not through a Next.js session layer. FastAPI performs Authorization Code + PKCE, stores a short-lived login transaction in PostgreSQL, validates ID tokens via discovery/JWKS, then issues an opaque local browser session. Next.js makes same-origin `/api/v1/auth/*` requests only and cannot read the `HttpOnly` session cookie. The separate readable CSRF cookie is verified alongside the server-side session metadata on mutations. See `AUTHENTICATION.md`.
+
 Use an OIDC-compliant identity provider selected before implementation. The API validates issuer, audience, signature, expiry, nonce/state (for browser login), and subject; it maps the immutable provider subject to `users.external_subject`. NIRMAAN stores no passwords.
 
 The preferred browser pattern is authorization-code flow with PKCE and a same-site, `HttpOnly`, `Secure` session cookie held by the Next.js backend-for-frontend layer or API session endpoint. Session records store only a hash of opaque refresh/session tokens, device metadata, expiry, revocation time, and rotation lineage. Bearer access tokens are short-lived and never persisted in localStorage. CSRF protection applies to cookie-authenticated mutations.

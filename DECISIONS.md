@@ -44,6 +44,11 @@ This document records important architectural and design decisions made during d
 **Decision:** Use the Auth0 Regular Web Application `NIRMAAN Development Web` as the confidential development OIDC client. It permits only authorization-code grant and exact localhost/verified Preview callback and logout URLs. The `NIRMAAN API` resource server remains separate and supplies the RS256 audience.
 **Consequence:** Client credentials remain API-server secrets and do not enter browser variables. This configuration does not itself implement login, sessions, or authorization.
 
+## Decision 19: FastAPI-owned OIDC sessions
+**Date:** 2026-12-01
+**Decision:** FastAPI owns Auth0 authorization-code/PKCE exchanges and NIRMAAN browser sessions. It stores short-lived OIDC transactions server-side and only SHA-256 digests of opaque 256-bit session tokens in PostgreSQL; Next.js stores no identity token or session token.
+**Consequence:** OIDC credentials remain server-only, local session revocation is immediate, and authorization can continue to use server-derived user context. Auth0 Universal Login remains the sole registration experience.
+
 ## Decision 1: SQLite for Prototype Database
 **Date:** 2026-08-20
 **Context:** The requirements specify PostgreSQL, but for a zero-dependency SIH prototype demo, requiring PostgreSQL installation adds friction.

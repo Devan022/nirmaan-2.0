@@ -1,5 +1,9 @@
 # API Specification
 
+## Authentication (implemented, provider configuration required)
+
+`GET /api/v1/auth/login` begins Auth0 Universal Login with a server-stored one-time PKCE transaction. `GET /api/v1/auth/callback` consumes the transaction and establishes the local session. `GET /api/v1/auth/session` returns the safe local profile. `POST /api/v1/auth/logout` requires matching `Origin` and `X-CSRF-Token`, then revokes the local session. See `AUTHENTICATION.md`; these endpoints do not grant organization or project access.
+
 ## Contract conventions
 
 - Public product routes are under `/api/v1`; `/health`, `/docs`, and `/openapi.json` are infrastructure/documentation routes.
