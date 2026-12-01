@@ -39,6 +39,11 @@ This document records important architectural and design decisions made during d
 **Decision:** Deploy the Next.js web application and request-serving FastAPI API as `web` and `api` services in one Vercel Services project. Public traffic routes to `web` at `/` and to `api` only at `/api/*`; no service binding exists until a server-side service call is introduced.
 **Consequence:** The API uses Vercel's function runtime, while the existing Dockerfile remains available for an approved outbox worker/daemon or alternate host. Vercel Services is Beta, so Vercel project configuration and production suitability require explicit verification before launch.
 
+## Decision 18: Auth0 confidential web client for development OIDC
+**Date:** 2026-12-01
+**Decision:** Use the Auth0 Regular Web Application `NIRMAAN Development Web` as the confidential development OIDC client. It permits only authorization-code grant and exact localhost/verified Preview callback and logout URLs. The `NIRMAAN API` resource server remains separate and supplies the RS256 audience.
+**Consequence:** Client credentials remain API-server secrets and do not enter browser variables. This configuration does not itself implement login, sessions, or authorization.
+
 ## Decision 1: SQLite for Prototype Database
 **Date:** 2026-08-20
 **Context:** The requirements specify PostgreSQL, but for a zero-dependency SIH prototype demo, requiring PostgreSQL installation adds friction.
