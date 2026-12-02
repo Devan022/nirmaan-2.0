@@ -13,6 +13,7 @@ from app.auth import (
     RequestContext,
     get_auth_service,
     get_request_context,
+    transaction_states,
 )
 from app.config import get_settings
 
@@ -20,7 +21,31 @@ router = APIRouter(prefix="/api/v1/auth", tags=["authentication"])
 
 
 def _cookie_secure(request: Request) -> bool:
-    return request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https"
+    """Use only trusted request or configured application URL information for Secure cookies."""
+    settings = get_settings()
+    return request.url.scheme == "https" or (settings.app_base_url or "").startswith("https://")
+
+
+def _set_transaction_cookie(response: Response, request: Request, states: tuple[str, ...]) -> None:
+    settings = get_settings()
+    if not states:
+        response.delete_cookie(
+            settings.auth_transaction_cookie_name,
+            path="/",
+            secure=_cookie_secure(request),
+            httponly=True,
+            samesite="lax",
+        )
+        return
+    response.set_cookie(
+        settings.auth_transaction_cookie_name,
+        ".".join(states[-5:]),
+        max_age=settings.auth_transaction_ttl_minutes * 60,
+        httponly=True,
+        secure=_cookie_secure(request),
+        samesite="lax",
+        path="/",
+    )
 
 
 def _clear_auth_cookies(response: Response, request: Request) -> None:
@@ -47,14 +72,11 @@ def login(
     except (AuthenticationError, RuntimeError) as error:
         raise HTTPException(status_code=503, detail="Authentication is unavailable") from error
     response = RedirectResponse(authorization_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
-    response.set_cookie(
-        get_settings().auth_transaction_cookie_name,
-        transaction,
-        max_age=get_settings().auth_transaction_ttl_minutes * 60,
-        httponly=True,
-        secure=_cookie_secure(request),
-        samesite="lax",
-        path="/",
+    current = transaction_states(request.cookies.get(get_settings().auth_transaction_cookie_name))
+    _set_transaction_cookie(
+        response,
+        request,
+        tuple(value for value in current if value != transaction) + (transaction,),
     )
     return response
 
@@ -64,9 +86,19 @@ def callback(
     request: Request,
     db: DatabaseSession,
     service: Annotated[AuthenticationService, Depends(get_auth_service)],
-    state: str = Query(min_length=20, max_length=512),
-    code: str = Query(min_length=1, max_length=4096),
+    state: str | None = Query(default=None, min_length=20, max_length=512),
+    code: str | None = Query(default=None, min_length=1, max_length=4096),
+    error: str | None = Query(default=None, max_length=128),
 ) -> Response:
+    current = transaction_states(request.cookies.get(get_settings().auth_transaction_cookie_name))
+    remaining = tuple(value for value in current if value != state)
+    if error or not state or not code:
+        response = RedirectResponse(
+            urljoin((get_settings().app_base_url or "") + "/", "login?error=authentication_failed"),
+            status_code=303,
+        )
+        _set_transaction_cookie(response, request, remaining if state else ())
+        return response
     try:
         _, raw_session, csrf_token, return_to = service.complete_login(
             db,
@@ -79,7 +111,7 @@ def callback(
             urljoin((get_settings().app_base_url or "") + "/", "login?error=authentication_failed"),
             status_code=303,
         )
-        _clear_auth_cookies(response, request)
+        _set_transaction_cookie(response, request, remaining)
         return response
     settings = get_settings()
     response = RedirectResponse(
@@ -104,20 +136,16 @@ def callback(
         samesite="lax",
         path="/",
     )
-    response.delete_cookie(
-        settings.auth_transaction_cookie_name,
-        path="/",
-        secure=secure,
-        httponly=True,
-        samesite="lax",
-    )
+    _set_transaction_cookie(response, request, remaining)
     return response
 
 
 @router.get("/session")
 def session(
+    response: Response,
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> dict[str, object]:
+    response.headers["Cache-Control"] = "no-store"
     return {
         "user": {
             "id": str(context.user.id),

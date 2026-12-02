@@ -15,7 +15,7 @@ from fastapi import Depends, HTTPException, Request, status
 from joserfc import jwt
 from joserfc.jwk import KeySet
 from joserfc.jwt import JWTClaimsRegistry
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -49,6 +49,13 @@ def _random_urlsafe(bytes_count: int = 32) -> str:
 def _pkce_challenge(verifier: str) -> str:
     digest = hashlib.sha256(verifier.encode("ascii")).digest()
     return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
+
+
+def transaction_states(cookie_value: str | None) -> tuple[str, ...]:
+    """Return a bounded set of opaque state values held by the browser transaction cookie."""
+    if not cookie_value:
+        return ()
+    return tuple(value for value in cookie_value.split(".") if value)[:5]
 
 
 def safe_return_to(value: str | None, settings: Settings) -> str:
@@ -167,6 +174,16 @@ class AuthenticationService:
 
     def begin_login(self, db: Session, *, return_to: str | None, signup: bool) -> tuple[str, str]:
         self.settings.validate_auth_configuration()
+        now = _now()
+        db.execute(
+            delete(AuthLoginTransaction).where(
+                or_(
+                    AuthLoginTransaction.expires_at <= now,
+                    AuthLoginTransaction.consumed_at
+                    <= now - timedelta(minutes=self.settings.auth_transaction_ttl_minutes),
+                )
+            )
+        )
         state = _random_urlsafe()
         nonce = _random_urlsafe()
         verifier = _random_urlsafe(48)
@@ -176,7 +193,7 @@ class AuthenticationService:
                 nonce=nonce,
                 code_verifier=verifier,
                 return_to=safe_return_to(return_to, self.settings),
-                expires_at=_now() + timedelta(minutes=self.settings.auth_transaction_ttl_minutes),
+                expires_at=now + timedelta(minutes=self.settings.auth_transaction_ttl_minutes),
             )
         )
         db.flush()
@@ -187,7 +204,9 @@ class AuthenticationService:
     def complete_login(
         self, db: Session, *, state: str, transaction_cookie: str | None, code: str
     ) -> tuple[AuthSession, str, str, str]:
-        if not transaction_cookie or not secrets.compare_digest(state, transaction_cookie):
+        if not any(
+            secrets.compare_digest(state, value) for value in transaction_states(transaction_cookie)
+        ):
             raise AuthenticationError("Login transaction could not be verified")
         transaction = db.scalar(
             select(AuthLoginTransaction)
@@ -251,9 +270,7 @@ class AuthenticationService:
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required"
             )
         session = db.scalar(
-            select(AuthSession)
-            .where(AuthSession.token_hash == _digest(raw_session))
-            .with_for_update()
+            select(AuthSession).where(AuthSession.token_hash == _digest(raw_session))
         )
         if not session or session.revoked_at or _is_expired(session.expires_at):
             raise HTTPException(

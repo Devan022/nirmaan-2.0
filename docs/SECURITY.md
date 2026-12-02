@@ -2,7 +2,7 @@
 
 ## Implemented OIDC and session controls
 
-Auth0 credentials are server-only environment variables. FastAPI uses discovery and JWKS to validate RS256 ID-token signature, issuer, client audience, expiry, subject, nonce, and authorized party when an ID token has multiple audiences. Login state is one-time and bound to an `HttpOnly`, `Secure`-over-HTTPS, `SameSite=Lax` transaction cookie. The local session is a separate opaque 256-bit token; only its SHA-256 digest is persisted. Cookie-authenticated mutations require exact configured-origin and CSRF-token validation. Identity mapping uses immutable issuer plus subject, never an email match. Authentication does not authorize tenant/project access.
+Auth0 credentials are server-only environment variables. FastAPI uses discovery and JWKS to validate RS256 ID-token signature, issuer, client audience, expiry, subject, nonce, and authorized party when an ID token has multiple audiences. Provider failures return generic failures without token or provider detail. Login state is one-time and bound to a bounded multi-transaction `HttpOnly`, `Secure`-over-HTTPS, `SameSite=Lax` cookie. The local session is a separate opaque 256-bit token; only its SHA-256 digest is persisted. Cookie-authenticated mutations require exact configured-origin and CSRF-token validation. Credentialed CORS remains restricted to configured origins and explicitly allows `X-CSRF-Token`; wildcard origins are never used. Identity mapping uses immutable issuer plus subject, never an email match. Authentication does not authorize tenant/project access.
 
 ## Trust boundaries
 
