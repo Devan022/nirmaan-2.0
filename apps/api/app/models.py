@@ -94,6 +94,23 @@ class AuthSession(Base):
     __table_args__ = (Index("ix_auth_sessions_user_expires", "user_id", "expires_at"),)
 
 
+class AuthLoginTransaction(Base):
+    """Ephemeral server-side state for a single OIDC authorization-code exchange."""
+
+    __tablename__ = "auth_login_transactions"
+    id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True, default=uuid.uuid4)
+    state_hash: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
+    nonce: Mapped[str] = mapped_column(String(255), nullable=False)
+    code_verifier: Mapped[str] = mapped_column(String(255), nullable=False)
+    return_to: Mapped[str] = mapped_column(String(512), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    __table_args__ = (Index("ix_auth_login_transactions_expiry", "expires_at"),)
+
+
 class Organization(Timestamped):
     __tablename__ = "organizations"
     id: Mapped[uuid.UUID] = mapped_column(UUID, primary_key=True, default=uuid.uuid4)

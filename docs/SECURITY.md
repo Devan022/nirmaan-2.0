@@ -1,5 +1,9 @@
 # Security
 
+## Implemented OIDC and session controls
+
+Auth0 credentials are server-only environment variables. FastAPI uses discovery and JWKS to validate RS256 ID-token signature, issuer, client audience, expiry, subject, nonce, and authorized party when an ID token has multiple audiences. Provider failures return generic failures without token or provider detail. Login state is one-time and bound to a bounded multi-transaction `HttpOnly`, `Secure`-over-HTTPS, `SameSite=Lax` cookie. The local session is a separate opaque 256-bit token; only its SHA-256 digest is persisted. Cookie-authenticated mutations require exact configured-origin and CSRF-token validation. Credentialed CORS remains restricted to configured origins and explicitly allows `X-CSRF-Token`; wildcard origins are never used. Identity mapping uses immutable issuer plus subject, never an email match. Authentication does not authorize tenant/project access.
+
 ## Trust boundaries
 
 The browser is untrusted. The Next.js UI may hide unavailable actions but has no authority to grant access. FastAPI is the policy-enforcement point; PostgreSQL and object storage are private network dependencies. The identity provider authenticates users; it does not determine NIRMAAN project authorization. AI, e-mail/push providers, IFC processors, and malware scanners are external processors and receive only the minimum data required after a server-side policy check.
